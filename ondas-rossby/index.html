@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ondas de Rossby · Deducción interactiva</title>
+<meta name="description" content="Deducción interactiva de la ecuación de las ondas de Rossby: de Navier–Stokes en un sistema rotatorio al plano beta.">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<style>
+@font-face{font-family:"Space Grotesk";font-weight:400;font-display:swap;src:url(vendor/fonts/space-grotesk-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Space Grotesk";font-weight:600;font-display:swap;src:url(vendor/fonts/space-grotesk-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(vendor/fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:500;font-display:swap;src:url(vendor/fonts/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-weight:400;font-display:swap;src:url(vendor/fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2")}
+:root{
+  --bg:#060a13; --bg2:#0b1222; --panel:rgba(255,255,255,.035); --line:rgba(255,255,255,.09);
+  --txt:#e8eefc; --mute:#8d9bb8; --cyan:#3fe0ff; --amber:#ffb547; --pink:#ff4d8d; --green:#57f2a6; --violet:#9b8cff;
+  --r:18px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased}
+body.present{scroll-snap-type:y mandatory}
+body.present section{scroll-snap-align:start;min-height:100vh}
+h1,h2,h3{font-family:"Space Grotesk",sans-serif;letter-spacing:-.02em;margin:0}
+a{color:var(--cyan)}
+.mono{font-family:"JetBrains Mono",monospace}
+
+/* nav */
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--cyan),var(--violet),var(--pink));z-index:50}
+#dots{position:fixed;right:22px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:14px;z-index:40}
+#dots a{display:flex;align-items:center;justify-content:flex-end;gap:10px;text-decoration:none;color:var(--mute);font-size:12px}
+#dots a span{opacity:0;transform:translateX(6px);transition:.25s;white-space:nowrap;background:rgba(6,10,19,.85);padding:2px 8px;border-radius:6px}
+#dots a:hover span{opacity:1;transform:none}
+#dots a i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--mute);transition:.25s}
+#dots a.on i{background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+#topbar{position:fixed;top:14px;left:22px;z-index:40;display:flex;gap:8px}
+.chipbtn{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--txt);padding:6px 12px;border-radius:999px;font:500 13px Inter;cursor:pointer;backdrop-filter:blur(8px)}
+.chipbtn:hover{border-color:var(--cyan)}
+.chipbtn.on{background:var(--cyan);color:#04121a;border-color:var(--cyan)}
+
+/* hero */
+#hero{position:relative;height:100vh;min-height:600px;display:flex;align-items:center;justify-content:center;overflow:hidden;text-align:center}
+#heroCanvas{position:absolute;inset:0;width:100%;height:100%;filter:saturate(1.2)}
+#hero::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(6,10,19,.25) 0%,rgba(6,10,19,.85) 70%,var(--bg) 100%)}
+.heroin{position:relative;z-index:2;max-width:900px;padding:0 24px}
+.kicker{font:500 13px "JetBrains Mono";letter-spacing:.25em;text-transform:uppercase;color:var(--cyan)}
+#hero h1{font-size:clamp(48px,9vw,112px);line-height:.95;font-weight:600;margin:18px 0 18px;background:linear-gradient(120deg,#fff 20%,var(--cyan) 55%,var(--violet) 80%);-webkit-background-clip:text;background-clip:text;color:transparent}
+#hero p.sub{font-size:clamp(17px,2vw,21px);color:#c3cde4;max-width:680px;margin:0 auto}
+.heroeq{margin-top:34px;display:inline-block;padding:18px 30px;border:1px solid rgba(63,224,255,.35);border-radius:16px;background:rgba(6,10,19,.55);backdrop-filter:blur(6px);font-size:22px;box-shadow:0 0 40px rgba(63,224,255,.12)}
+.scrollhint{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);z-index:2;color:var(--mute);font-size:13px;animation:bob 2s infinite}
+@keyframes bob{50%{transform:translate(-50%,6px)}}
+
+/* sections */
+section.step{padding:110px 6vw 90px;max-width:1380px;margin:0 auto;position:relative}
+.stephead{display:flex;align-items:baseline;gap:18px;margin-bottom:10px}
+.num{font:600 64px "Space Grotesk";color:transparent;-webkit-text-stroke:1.5px rgba(63,224,255,.55);line-height:1}
+.stephead h2{font-size:clamp(28px,3.4vw,42px);font-weight:600}
+.lead{color:#b9c4dc;max-width:820px;font-size:17px;margin:6px 0 32px}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
+.grid.rev{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+@media(max-width:980px){.grid,.grid.rev{grid-template-columns:minmax(0,1fr)}#dots{display:none}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:22px 24px}
+.card h3{font-size:15px;font-weight:600;color:var(--cyan);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.eqbox{border-left:3px solid var(--cyan);padding:6px 0 6px 16px;margin:14px 0;overflow-x:auto}
+.eqbox.amber{border-color:var(--amber)} .eqbox.pink{border-color:var(--pink)} .eqbox.green{border-color:var(--green)}
+.key{background:linear-gradient(135deg,rgba(63,224,255,.12),rgba(155,140,255,.1));border:1px solid rgba(63,224,255,.4);border-radius:14px;padding:12px 16px;margin:14px 0;overflow-x:auto}
+.note{font-size:14px;color:var(--mute)}
+.stage{background:radial-gradient(ellipse at 50% 0%,#0f1a33 0%,#070c18 70%);border:1px solid var(--line);border-radius:var(--r);padding:14px;position:relative;overflow:hidden}
+.stage canvas{display:block;width:100%;border-radius:12px}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 22px;margin-top:14px}
+.ctl label{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:4px}
+.ctl label b{color:var(--txt);font:500 13px "JetBrains Mono"}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:4px;background:rgba(255,255,255,.12);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--cyan);box-shadow:0 0 0 4px rgba(63,224,255,.18);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border:none;border-radius:50%;background:var(--cyan);cursor:pointer}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--txt);padding:7px 14px;border-radius:10px;font:500 13px Inter;cursor:pointer;transition:.15s}
+.btn:hover{border-color:var(--cyan);color:#fff}
+.btn.on{background:rgba(63,224,255,.16);border-color:var(--cyan);color:var(--cyan)}
+.readouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.ro{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.ro small{display:block;color:var(--mute);font-size:12px}
+.ro b{font:500 17px "JetBrains Mono";color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.badge{display:inline-block;font:500 12px "JetBrains Mono";padding:3px 9px;border-radius:999px;border:1px solid}
+.ok{color:var(--green);border-color:rgba(87,242,166,.4);background:rgba(87,242,166,.08)}
+.bad{color:var(--pink);border-color:rgba(255,77,141,.4);background:rgba(255,77,141,.08)}
+.hyp{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.hyp span{font-size:12.5px;padding:4px 10px;border-radius:999px;background:rgba(155,140,255,.12);border:1px solid rgba(155,140,255,.35);color:#d6d0ff}
+.overlay-tip{position:absolute;top:24px;left:26px;font-size:12px;color:var(--mute);pointer-events:none;background:rgba(6,10,19,.6);padding:4px 9px;border-radius:8px}
+
+/* scale gauges */
+.gauge{margin:14px 0}
+.gauge .gl{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}
+.gtrack{position:relative;height:14px;border-radius:7px;background:linear-gradient(90deg,rgba(87,242,166,.55),rgba(87,242,166,.15) 58%,rgba(255,181,71,.25) 62%,rgba(255,77,141,.55));}
+.gtrack .one{position:absolute;top:-4px;bottom:-4px;width:2px;background:#fff;left:60%}
+.gtrack .mk{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--bg);transform:translate(-50%,-50%);box-shadow:0 0 14px #fff;transition:left .25s}
+.gticks{position:relative;height:16px;font:400 11px "JetBrains Mono";color:var(--mute);margin-top:4px}
+
+/* chain */
+.chain{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;counter-reset:c}
+.link{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px 14px;transition:.2s;cursor:pointer}
+.link:hover{border-color:var(--cyan);transform:translateY(-3px)}
+.link::before{counter-increment:c;content:counter(c,decimal-leading-zero);font:600 13px "JetBrains Mono";color:var(--cyan)}
+.link h4{margin:2px 0 6px;font:600 16px "Space Grotesk"}
+.link .m{font-size:14px;overflow-x:auto}
+footer{text-align:center;color:var(--mute);font-size:13px;padding:60px 20px 80px;border-top:1px solid var(--line)}
+.katex{font-size:1.08em}
+.gticks span{position:absolute;transform:translateX(-50%)}.gticks span:first-child{transform:none}.gticks span:last-child{transform:translateX(-100%)}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="topbar">
+  <button class="chipbtn" id="presentBtn" title="Navega con ← → o PageUp/PageDown">Modo presentación</button>
+</div>
+<nav id="dots"></nav>
+
+<!-- HERO -->
+<header id="hero" data-title="Inicio">
+  <canvas id="heroCanvas"></canvas>
+  <div class="heroin">
+    <div class="kicker">Hidrodinámica geofísica · PAE · UNAL Medellín</div>
+    <h1>Ondas de Rossby</h1>
+    <p class="sub">De las ecuaciones de Navier–Stokes en un planeta que gira hasta la ecuación que explica por qué los grandes meandros de la atmósfera y el océano viajan hacia el oeste.</p>
+    <div class="heroeq">$$\frac{\partial}{\partial t}\nabla_h^2\psi+\beta\,\frac{\partial \psi}{\partial x}=0$$</div>
+  </div>
+  <div class="scrollhint">desliza para comenzar ↓</div>
+</header>
+
+<!-- 1 -->
+<section class="step" id="s1" data-title="Sistema rotatorio">
+  <div class="stephead"><span class="num">01</span><h2>Mirar el fluido desde un sistema que gira</h2></div>
+  <p class="lead">Partimos de Navier–Stokes en un sistema inercial. La Tierra gira, así que reescribimos todo en una base que rota con velocidad angular constante $\boldsymbol\Omega$. El precio: aparecen dos aceleraciones “ficticias”.</p>
+  <div class="grid">
+    <div class="card">
+      <h3>Navier–Stokes (inercial)</h3>
+      <div class="eqbox">$$\frac{D\mathbf u}{Dt}=-\frac1\rho\nabla p+\nu\nabla^2\mathbf u+\mathbf g,\qquad \nabla\cdot\mathbf u=0$$</div>
+      <h3 style="margin-top:20px">Teorema de transporte</h3>
+      <p class="note">Como la base móvil cumple $\dot{\mathbf e}_i=\boldsymbol\Omega\times\mathbf e_i$, para cualquier vector:</p>
+      <div class="eqbox amber">$$\left(\frac{d\mathbf A}{dt}\right)_I=\left(\frac{d\mathbf A}{dt}\right)_R+\boldsymbol\Omega\times\mathbf A$$</div>
+      <p class="note">Aplicándolo dos veces a la posición $\mathbf r$:</p>
+      <div class="key">$$\mathbf a_I=\mathbf a_R+\underbrace{2\boldsymbol\Omega\times\mathbf u_R}_{\text{Coriolis}}+\underbrace{\boldsymbol\Omega\times(\boldsymbol\Omega\times\mathbf r)}_{\text{centrípeta}}$$</div>
+      <p class="note">La centrípeta se absorbe en una gravedad efectiva $\mathbf g_{ef}=\mathbf g+\Omega^2\mathbf r_\perp$ y queda</p>
+      <div class="eqbox pink">$$\frac{D\mathbf u}{Dt}+2\boldsymbol\Omega\times\mathbf u=-\frac1\rho\nabla p+\nu\nabla^2\mathbf u+\mathbf g_{ef}$$</div>
+    </div>
+    <div>
+      <div class="stage">
+        <canvas id="cvRot" style="aspect-ratio:2/1.08"></canvas>
+        <div class="legend"><span><i style="background:var(--amber)"></i>trayectoria del disco lanzado</span><span><i style="background:var(--pink)"></i>fuerza de Coriolis $-2\boldsymbol\Omega\times\mathbf u$</span><span><i style="background:var(--cyan)"></i>base $\mathbf e_1,\mathbf e_2$</span></div>
+      </div>
+      <div class="controls">
+        <div class="ctl"><label>Velocidad angular $\Omega$ <b id="oRotV"></b></label><input type="range" id="oRot" min="-2" max="2" step="0.05" value="1"></div>
+        <div class="ctl"><label>Rapidez de lanzamiento <b id="vRotV"></b></label><input type="range" id="vRot" min="0.2" max="1.5" step="0.05" value="0.45"></div>
+      </div>
+      <p class="note" style="margin-top:12px">Un disco sin fricción viaja en línea recta para el observador inercial (izquierda). Quien gira con la plataforma (derecha) lo ve curvarse: con $\Omega>0$, como en el hemisferio norte, hacia la derecha. Esa curvatura es la aceleración de Coriolis.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="step" id="s2" data-title="Parámetro de Coriolis">
+  <div class="stephead"><span class="num">02</span><h2>Coordenadas locales y el parámetro de Coriolis</h2></div>
+  <p class="lead">En un punto a latitud $\theta$ usamos la base local este–norte–vertical. El vector rotación se reparte entre la dirección norte y la vertical, y la componente vertical es la que gobierna la dinámica horizontal.</p>
+  <div class="grid rev">
+    <div>
+      <div class="stage"><canvas id="cvEarth" style="aspect-ratio:2/1"></canvas>
+        <div class="legend"><span><i style="background:var(--amber)"></i>$\boldsymbol\Omega$</span><span><i style="background:var(--cyan)"></i>$\tfrac12 f\,\mathbf e_z=\Omega\sin\theta$</span><span><i style="background:var(--green)"></i>$\tfrac12\tilde f\,\mathbf e_y=\Omega\cos\theta$</span><span><i style="background:var(--pink)"></i>aproximación plano $\beta$</span></div>
+      </div>
+      <div class="controls">
+        <div class="ctl"><label>Latitud de referencia $\theta_0$ <b id="latV"></b></label><input type="range" id="lat" min="-80" max="80" step="1" value="35"></div>
+        <div class="ctl"><label>Extensión meridional $L$ <b id="LyV"></b></label><input type="range" id="Ly" min="200" max="6000" step="100" value="1500"></div>
+      </div>
+      <div class="readouts">
+        <div class="ro"><small>$f_0=2\Omega\sin\theta_0$</small><b id="rf0"></b></div>
+        <div class="ro"><small>$\beta=\tfrac{2\Omega}{R}\cos\theta_0$</small><b id="rbeta"></b></div>
+        <div class="ro"><small>período inercial $2\pi/|f_0|$</small><b id="rTi"></b></div>
+        <div class="ro"><small>error de $f_0+\beta y$ en $y=\pm L$</small><b id="rerr"></b></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Rotación en la base local</h3>
+      <div class="eqbox">$$\boldsymbol\Omega=(0,\ \Omega\cos\theta,\ \Omega\sin\theta)$$</div>
+      <div class="eqbox amber">$$2\boldsymbol\Omega\times\mathbf u=\begin{pmatrix}-fv+\tilde f w\\ fu\\ -\tilde f u\end{pmatrix}$$$$f=2\Omega\sin\theta,\qquad \tilde f=2\Omega\cos\theta$$</div>
+      <h3 style="margin-top:20px">Plano β</h3>
+      <p class="note">Con $y=R(\theta-\theta_0)$ y $|y|/R\ll1$, Taylor a primer orden:</p>
+      <div class="key">$$f(y)\approx f_0+\beta y,\qquad \beta=\frac{2\Omega}{R}\cos\theta_0$$</div>
+      <p class="note">Mueve la latitud: $f$ cambia de signo en el ecuador (allí el plano $f$ deja de servir) y $\beta$ es máximo justamente ahí. La banda rosada muestra cuánto se separa la recta de la curva real dentro de $\pm L$.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="step" id="s3" data-title="Análisis de escalas">
+  <div class="stephead"><span class="num">03</span><h2>Análisis de escalas: ¿cuándo manda la rotación?</h2></div>
+  <p class="lead">Comparamos cada término con la aceleración de Coriolis, de escala $2\Omega U$. Tres números adimensionales deciden si la Tierra “se nota”.</p>
+  <div class="grid">
+    <div class="card">
+      <h3>Cocientes con Coriolis</h3>
+      <div class="eqbox">$$\mathrm{Ro}=\frac{U^2/L}{2\Omega U}=\frac{U}{2\Omega L}$$</div>
+      <div class="eqbox amber">$$\frac{U/T}{2\Omega U}=\frac{1}{2\Omega T}$$</div>
+      <div class="eqbox pink">$$\mathrm{E}=\frac{\nu U/L^2}{2\Omega U}=\frac{\nu}{2\Omega L^2}$$</div>
+      <div class="key">Rotación dominante: $\ \mathrm{Ro}\ll1,\ 2\Omega T\gg1$ &nbsp;·&nbsp; Flujo invíscido: $\ \mathrm E\ll1$</div>
+      <p class="note">Elige un fenómeno o mueve los deslizadores. La aceleración no se elimina: es pequeña, pero gobierna la evolución lenta del flujo.</p>
+    </div>
+    <div>
+      <div class="stage" style="padding:20px 22px">
+        <div class="btnrow" id="presets" style="margin-top:0"></div>
+        <div id="gauges"></div>
+        <div id="verdict" style="margin-top:16px;font-size:15px"></div>
+      </div>
+      <div class="controls">
+        <div class="ctl"><label>Velocidad $U$ <b id="UV"></b></label><input type="range" id="sU" min="-3" max="2" step="0.05" value="1"></div>
+        <div class="ctl"><label>Longitud $L$ <b id="LV"></b></label><input type="range" id="sL" min="-1" max="7" step="0.05" value="6"></div>
+        <div class="ctl"><label>Tiempo $T$ <b id="TV"></b></label><input type="range" id="sT" min="0" max="7" step="0.05" value="5"></div>
+        <div class="ctl"><label>Viscosidad $\nu$ (m²/s) <b id="NV"></b></label><input type="range" id="sN" min="-6" max="3" step="0.1" value="-5.2"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="step" id="s4" data-title="Taylor–Proudman">
+  <div class="stephead"><span class="num">04</span><h2>Teorema de Taylor–Proudman: columnas rígidas</h2></div>
+  <p class="lead">Con $\mathrm{Ro},\mathrm E\ll1$ queda el balance geostrófico. Al tomar el rotacional, la presión y la gravedad efectiva desaparecen y solo sobrevive una condición sorprendente sobre la velocidad.</p>
+  <div class="grid rev">
+    <div>
+      <div class="stage"><canvas id="cvTP" style="aspect-ratio:16/10"></canvas>
+        <div class="overlay-tip" id="tpTip"></div></div>
+      <div class="controls">
+        <div class="ctl"><label>Número de Rossby (inercia / rotación) <b id="roTPV"></b></label><input type="range" id="roTP" min="0" max="1" step="0.01" value="0.02"></div>
+      </div>
+      <div class="btnrow"><button class="btn" id="tpReset">Reiniciar columnas</button><button class="btn" data-ro="0.02">Rotación fuerte</button><button class="btn" data-ro="0.6">Rotación débil</button></div>
+    </div>
+    <div class="card">
+      <h3>Balance dominante</h3>
+      <div class="eqbox">$$2\boldsymbol\Omega\times\mathbf u=-\frac1{\rho_0}\nabla p+\mathbf g_{ef}$$</div>
+      <p class="note">Rotacional: $\nabla\times\nabla p=0$ (Schwarz) y $\mathbf g_{ef}$ es conservativa. Con $\nabla\cdot\mathbf u=0$ y $\boldsymbol\Omega$ constante:</p>
+      <div class="eqbox amber">$$\nabla\times(\boldsymbol\Omega\times\mathbf u)=-(\boldsymbol\Omega\cdot\nabla)\mathbf u=0$$</div>
+      <div class="key">$$(\boldsymbol\Omega\cdot\nabla)\,\mathbf u=0$$</div>
+      <p class="note">La velocidad no cambia a lo largo del eje de rotación: el fluido se mueve en columnas. En la simulación cada capa se advecta con su propio campo; con $\mathrm{Ro}\to0$ todas las capas comparten el mismo campo y las columnas siguen verticales.</p>
+      <h3 style="margin-top:18px">Capa delgada</h3>
+      <p class="note">Si $H\ll L\ll R$, la variación vertical es $|\delta u|/U\lesssim (H/L)|\cot\theta|\ll1$. Con fondo plano y tapa rígida, continuidad da</p>
+      <div class="eqbox green">$$u=u(x,y,t),\quad v=v(x,y,t),\quad w=0,\quad u_x+v_y=0$$</div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="step" id="s5" data-title="Vorticidad absoluta">
+  <div class="stephead"><span class="num">05</span><h2>La vorticidad absoluta se conserva</h2></div>
+  <p class="lead">Eliminamos la presión tomando el rotacional de las ecuaciones horizontales. Lo que queda es una ley de conservación por partícula, y ese es el mecanismo restaurador de las ondas de Rossby.</p>
+  <div class="grid">
+    <div class="card">
+      <h3>De momento a vorticidad</h3>
+      <div class="eqbox">$$\frac{Du}{Dt}-fv=-\frac{P_x}{\rho_0},\qquad \frac{Dv}{Dt}+fu=-\frac{P_y}{\rho_0}$$</div>
+      <p class="note">$\partial_x(\cdot)_y-\partial_y(\cdot)_x$, con $\zeta=v_x-u_y$, $f=f(y)$ y $u_x+v_y=0$:</p>
+      <div class="eqbox amber">$$\frac{D\zeta}{Dt}+v\frac{df}{dy}=0\ \Longleftrightarrow\ \frac{D}{Dt}(\zeta+f)=0$$</div>
+      <div class="key">$$\eta=\zeta+f=\text{cte. por partícula}\quad\Rightarrow\quad\delta\zeta=-\delta f=-\beta\,\delta y$$</div>
+      <p class="note">Una partícula empujada al norte gana $f$ y debe girar en sentido horario ($\zeta<0$); una empujada al sur gira antihorario. Esos giros inducen velocidades meridionales que desplazan la deformación <b style="color:var(--amber)">hacia el oeste</b>.</p>
+    </div>
+    <div>
+      <div class="stage"><canvas id="cvMech" style="aspect-ratio:16/9.4"></canvas></div>
+      <div class="legend"><span><i style="background:var(--pink)"></i>$\zeta<0$ (horario)</span><span><i style="background:var(--cyan)"></i>$\zeta>0$ (antihorario)</span><span><i style="background:var(--amber)"></i>velocidad inducida $v$</span><span><i style="background:#fff"></i>cresta que sigue la fase</span></div>
+      <div class="controls">
+        <div class="ctl"><label>Número de onda $k$ <b id="kMV"></b></label><input type="range" id="kM" min="1" max="4" step="0.1" value="2"></div>
+        <div class="ctl"><label>$\beta$ <b id="bMV"></b></label><input type="range" id="bM" min="0.2" max="3" step="0.1" value="1"></div>
+      </div>
+      <div class="readouts"><div class="ro"><small>velocidad de fase $c=-\beta/k^2$</small><b id="cM"></b></div><div class="ro"><small>dirección</small><b>← oeste</b></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="step" id="s6" data-title="Simulación">
+  <div class="stephead"><span class="num">06</span><h2>Simulación en el plano β</h2></div>
+  <p class="lead">Con la función de corriente $u=-\psi_y,\ v=\psi_x$, la vorticidad es $\zeta=\nabla_h^2\psi$. Aquí se resuelve la ecuación completa con un método pseudoespectral (FFT, RK4). Haz clic para soltar remolinos.</p>
+  <div class="grid rev">
+    <div>
+      <div class="stage"><canvas id="cvSim" style="aspect-ratio:1/1;cursor:crosshair"></canvas>
+        <div class="overlay-tip">N ↑ · clic: añadir remolino · arrastra para pintar</div></div>
+    </div>
+    <div class="card">
+      <h3>Ecuación resuelta</h3>
+      <div class="eqbox">$$\partial_t\nabla_h^2\psi+\varepsilon\,J(\psi,\nabla_h^2\psi)+\beta\,\psi_x=0$$</div>
+      <p class="note">$J(a,b)=a_xb_y-a_yb_x$ es la advección de vorticidad. En modo lineal ($\varepsilon=0$) cada modo de Fourier gira con $\omega=-\beta k/(k^2+l^2)$ de forma exacta.</p>
+      <div class="btnrow">
+        <button class="btn on" id="bNL">No lineal</button><button class="btn" id="bLin">Lineal ($\varepsilon=0$)</button>
+      </div>
+      <div class="btnrow">
+        <button class="btn on" id="fZeta">Ver $\zeta$</button><button class="btn" id="fPsi">Ver $\psi$</button><button class="btn on" id="bTr">Trazadores</button>
+      </div>
+      <div class="btnrow">
+        <button class="btn on" id="sgnC">Soltar ciclón ($\zeta>0$)</button><button class="btn" id="sgnA">Soltar anticiclón</button>
+      </div>
+      <div class="btnrow">
+        <button class="btn" id="simPlay">Pausa</button><button class="btn" id="simReset">Reiniciar</button><button class="btn" id="simClear">Limpiar</button><button class="btn" id="simTrain">Tren de ondas</button>
+      </div>
+      <div class="controls">
+        <div class="ctl"><label>$\beta$ <b id="sbV"></b></label><input type="range" id="sb" min="0" max="30" step="0.5" value="12"></div>
+        <div class="ctl"><label>Velocidad de simulación <b id="spV"></b></label><input type="range" id="sp" min="1" max="6" step="1" value="3"></div>
+      </div>
+      <div class="readouts"><div class="ro"><small>tiempo</small><b id="simT">0.00</b></div><div class="ro"><small>FPS</small><b id="simF">–</b></div></div>
+      <p class="note" style="margin-top:12px">Qué observar: el remolino se dispersa en ondas que se alejan hacia el <b style="color:var(--amber)">oeste</b>. En modo no lineal un ciclón además deriva hacia el <b style="color:var(--amber)">noroeste</b> (deriva β; la estela muestra su centro). Con $\beta=0$ todo se queda quieto: sin gradiente de $f$ no hay onda.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="step" id="s7" data-title="Dispersión">
+  <div class="stephead"><span class="num">07</span><h2>Linealización y relación de dispersión</h2></div>
+  <p class="lead">Perturbando un estado en reposo, $\psi=\varepsilon\psi_1$ con $\varepsilon\to0$, el jacobiano desaparece y queda la ecuación clásica. Probando una onda plana obtenemos cómo viajan las crestas y cómo viaja la energía.</p>
+  <div class="grid">
+    <div class="card">
+      <h3>Ecuación de Rossby</h3>
+      <div class="key">$$\frac{\partial}{\partial t}\nabla_h^2\psi+\beta\frac{\partial\psi}{\partial x}=0$$</div>
+      <p class="note">Con $\psi=\hat\psi\,e^{i(kx+ly-\omega t)}$:</p>
+      <div class="eqbox amber">$$\omega=-\frac{\beta k}{k^2+l^2}$$</div>
+      <div class="eqbox">$$c_x=\frac{\omega}{k}=-\frac{\beta}{k^2+l^2}<0$$</div>
+      <div class="eqbox pink">$$c_{g,x}=\frac{\partial\omega}{\partial k}=\beta\,\frac{k^2-l^2}{(k^2+l^2)^2}$$</div>
+      <p class="note">Las crestas <b>siempre</b> van al oeste. La energía (el paquete) va al oeste si $|k|<|l|$ (ondas largas) y al <b>este</b> si $|k|>|l|$ (ondas cortas). Pruébalo abajo.</p>
+    </div>
+    <div>
+      <div class="stage"><canvas id="cvDisp" style="aspect-ratio:16/7"></canvas></div>
+      <div class="stage" style="margin-top:12px"><canvas id="cvPack" style="aspect-ratio:16/5.2"></canvas></div>
+      <div class="legend"><span><i style="background:var(--cyan)"></i>onda $\psi(x,t)$</span><span><i style="background:var(--amber)"></i>cresta: viaja con $c_x$</span><span><i style="background:var(--pink)"></i>envolvente: viaja con $c_{g,x}$</span></div>
+      <div class="controls">
+        <div class="ctl"><label>Número de onda zonal $k$ <b id="kDV"></b></label><input type="range" id="kD" min="0.3" max="3" step="0.05" value="1.6"></div>
+        <div class="ctl"><label>Número de onda meridional $l$ <b id="lDV"></b></label><input type="range" id="lD" min="0" max="2" step="0.05" value="0.8"></div>
+      </div>
+      <div class="readouts">
+        <div class="ro"><small>$\omega$</small><b id="rw"></b></div>
+        <div class="ro"><small>$c_x$ (fase)</small><b id="rc"></b></div>
+        <div class="ro"><small>$c_{g,x}$ (energía)</small><b id="rcg"></b></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="step" id="s8" data-title="Resumen">
+  <div class="stephead"><span class="num">08</span><h2>La deducción completa en una mirada</h2></div>
+  <p class="lead">Cada eslabón y la hipótesis que lo permite. Haz clic en una tarjeta para ir a su visualización.</p>
+  <div class="chain">
+    <div class="link" data-go="s1"><h4>Navier–Stokes inercial</h4><div class="m">$\frac{D\mathbf u}{Dt}=-\frac{\nabla p}{\rho}+\nu\nabla^2\mathbf u+\mathbf g$</div></div>
+    <div class="link" data-go="s1"><h4>Sistema rotatorio</h4><div class="m">$\mathbf a_I=\mathbf a_R+2\boldsymbol\Omega\times\mathbf u+\boldsymbol\Omega\times(\boldsymbol\Omega\times\mathbf r)$</div></div>
+    <div class="link" data-go="s2"><h4>Base local</h4><div class="m">$f=2\Omega\sin\theta,\ \tilde f=2\Omega\cos\theta$</div></div>
+    <div class="link" data-go="s3"><h4>Escalas</h4><div class="m">$\mathrm{Ro}\ll1,\ 2\Omega T\gg1,\ \mathrm E\ll1$</div></div>
+    <div class="link" data-go="s4"><h4>Taylor–Proudman</h4><div class="m">$(\boldsymbol\Omega\cdot\nabla)\mathbf u=0$</div></div>
+    <div class="link" data-go="s4"><h4>Capa delgada</h4><div class="m">$H\ll L\ll R\Rightarrow w=0,\ u_x+v_y=0$</div></div>
+    <div class="link" data-go="s5"><h4>Vorticidad absoluta</h4><div class="m">$\frac{D}{Dt}(\zeta+f)=0$</div></div>
+    <div class="link" data-go="s2"><h4>Plano β</h4><div class="m">$f\approx f_0+\beta y$</div></div>
+    <div class="link" data-go="s6"><h4>Función de corriente</h4><div class="m">$\partial_t\nabla_h^2\psi+J(\psi,\nabla_h^2\psi)+\beta\psi_x=0$</div></div>
+    <div class="link" data-go="s7"><h4>Linealización</h4><div class="m">$\partial_t\nabla_h^2\psi+\beta\psi_x=0$</div></div>
+    <div class="link" data-go="s7"><h4>Dispersión</h4><div class="m">$\omega=-\frac{\beta k}{k^2+l^2}$</div></div>
+  </div>
+  <div class="hyp" style="margin-top:22px">
+    <span>fluido newtoniano, incompresible, homogéneo</span><span>Ω constante</span><span>gravedad efectiva conservativa</span><span>Ro ≪ 1</span><span>E ≪ 1</span><span>H ≪ L ≪ R</span><span>fondo plano y tapa rígida</span><span>|y|/R ≪ 1</span><span>perturbación pequeña de un estado en reposo</span>
+  </div>
+</section>
+
+<footer>Miguel · Ingeniería Civil · Universidad Nacional de Colombia, Sede Medellín · Grupo PAE<br>Deducción basada en los apuntes del curso de hidrodinámica. Simulaciones escritas en JavaScript puro.</footer>
+
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script>
+"use strict";
+/* ---------- utilidades ---------- */
+const $=id=>document.getElementById(id);
+const TAU=Math.PI*2;
+function fit(cv){const d=Math.min(window.devicePixelRatio||1,2),r=cv.getBoundingClientRect();
+  const W=Math.max(10,Math.round(r.width*d)),H=Math.max(10,Math.round(r.height*d));
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
+  const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);return {c,w:r.width,h:r.height};}
+function arrow(c,x0,y0,x1,y1,col,lw=2,hs=8){const a=Math.atan2(y1-y0,x1-x0),L=Math.hypot(x1-x0,y1-y0);if(L<1)return;
+  hs=Math.min(hs,L*.6);c.strokeStyle=col;c.fillStyle=col;c.lineWidth=lw;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1-Math.cos(a)*hs*.6,y1-Math.sin(a)*hs*.6);c.stroke();
+  c.beginPath();c.moveTo(x1,y1);c.lineTo(x1-hs*Math.cos(a-.42),y1-hs*Math.sin(a-.42));c.lineTo(x1-hs*Math.cos(a+.42),y1-hs*Math.sin(a+.42));c.closePath();c.fill();}
+function sci(x,d=2){if(x===0)return '0';const e=Math.floor(Math.log10(Math.abs(x)));if(e>=-2&&e<4)return x.toFixed(Math.max(0,d-e));
+  return (x/Math.pow(10,e)).toFixed(d-1)+'·10'+sup(e);}
+function sup(n){const m={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};return String(n).split('').map(ch=>m[ch]).join('');}
+/* paleta divergente: azul-cian (neg) · oscuro · magenta-ámbar (pos) */
+const LUT=(()=>{const st=[[-1,[150,240,255]],[-.55,[40,140,235]],[-.18,[18,40,90]],[0,[7,11,22]],[.18,[90,20,70]],[.55,[230,60,130]],[1,[255,205,110]]];
+  const L=new Uint8ClampedArray(256*3);for(let i=0;i<256;i++){const v=i/255*2-1;let j=0;while(j<st.length-2&&v>st[j+1][0])j++;
+  const [a,ca]=st[j],[b,cb]=st[j+1],t=Math.min(1,Math.max(0,(v-a)/(b-a)));for(let k=0;k<3;k++)L[i*3+k]=ca[k]+(cb[k]-ca[k])*t;}return L;})();
+/* visibilidad: solo animar lo que se ve */
+const vis=new Map();const io=new IntersectionObserver(es=>es.forEach(e=>vis.set(e.target,e.isIntersecting)),{rootMargin:'120px'});
+function watch(el){vis.set(el,false);io.observe(el);return ()=>vis.get(el);}
+function bindRange(id,fmt,cb){const el=$(id),out=$(id+'V');const f=()=>{if(out)out.textContent=fmt(+el.value);cb&&cb(+el.value);};el.addEventListener('input',f);f();return el;}
+
+/* ---------- navegación ---------- */
+const secs=[...document.querySelectorAll('header#hero,section.step')];
+const dots=$('dots');
+secs.forEach(s=>{const a=document.createElement('a');a.href='#'+s.id;a.innerHTML=`<span>${s.dataset.title}</span><i></i>`;dots.appendChild(a);});
+function onScroll(){const h=document.documentElement;$('progress').style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%';
+  let cur=0;secs.forEach((s,i)=>{if(s.getBoundingClientRect().top<innerHeight*.45)cur=i;});
+  [...dots.children].forEach((a,i)=>a.classList.toggle('on',i===cur));return cur;}
+addEventListener('scroll',onScroll,{passive:true});onScroll();
+$('presentBtn').onclick=()=>{document.body.classList.toggle('present');$('presentBtn').classList.toggle('on');};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const cur=onScroll();
+  if(['ArrowRight','PageDown'].includes(e.key)||(e.key===' '&&document.body.classList.contains('present'))){e.preventDefault();secs[Math.min(secs.length-1,cur+1)].scrollIntoView({behavior:'smooth'});}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();secs[Math.max(0,cur-1)].scrollIntoView({behavior:'smooth'});}});
+document.querySelectorAll('.link').forEach(l=>l.onclick=()=>$(l.dataset.go).scrollIntoView({behavior:'smooth'}));
+
+/* ---------- HERO: campo de ondas de Rossby (superposición lineal) ---------- */
+(function(){const cv=$('heroCanvas'),on=watch(cv);const off=document.createElement('canvas');const gw=200,gh=112;off.width=gw;off.height=gh;
+  const oc=off.getContext('2d'),img=oc.createImageData(gw,gh);
+  const modes=[[1,1,0],[2,1,1.3],[1,2,2.1],[3,2,.5],[2,3,4],[1,3,2.7],[3,1,5.1]].map(([k,l,p],i)=>({k,l,p,a:1/(1+.35*i),w:-k/(k*k+l*l)}));
+  let t0=performance.now();
+  function draw(now){requestAnimationFrame(draw);if(!on())return;const t=(now-t0)/1000*1.4;const d=img.data;
+    for(let j=0;j<gh;j++){const y=j/gh*TAU*0.56;for(let i=0;i<gw;i++){const x=i/gw*TAU;let s=0;
+      for(const m of modes)s+=m.a*Math.cos(m.k*x+m.l*y-m.w*t+m.p);
+      const v=Math.max(-1,Math.min(1,s/2.6));const li=Math.round((v*.5+.5)*255)*3,o=(j*gw+i)*4;d[o]=LUT[li];d[o+1]=LUT[li+1];d[o+2]=LUT[li+2];d[o+3]=255;}}
+    oc.putImageData(img,0,0);const {c,w,h}=fit(cv);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(off,0,0,w,h);}
+  requestAnimationFrame(draw);})();
+
+/* ---------- 1. Plataforma giratoria ---------- */
+(function(){const cv=$('cvRot'),on=watch(cv);let Om=1,V=.45,t=0,last=performance.now(),angle=0;
+  bindRange('oRot',v=>v.toFixed(2)+' rad/s',v=>{Om=v;t=0;});bindRange('vRot',v=>v.toFixed(2),v=>{V=v;t=0;});
+  function disk(c,cx,cy,R,ang,label){c.save();c.translate(cx,cy);
+    const g=c.createRadialGradient(0,0,0,0,0,R);g.addColorStop(0,'#13234a');g.addColorStop(1,'#0a1430');c.fillStyle=g;c.beginPath();c.arc(0,0,R,0,TAU);c.fill();
+    c.strokeStyle='rgba(255,255,255,.12)';c.lineWidth=1;for(let k=1;k<=3;k++){c.beginPath();c.arc(0,0,R*k/3,0,TAU);c.stroke();}
+    for(let k=0;k<12;k++){const a=ang+k*TAU/12;c.beginPath();c.moveTo(0,0);c.lineTo(R*Math.cos(a),-R*Math.sin(a));c.stroke();}
+    arrow(c,0,0,R*.42*Math.cos(ang),-R*.42*Math.sin(ang),'#3fe0ff',2.2,9);arrow(c,0,0,R*.42*Math.cos(ang+Math.PI/2),-R*.42*Math.sin(ang+Math.PI/2),'#3fe0ff',2.2,9);
+    c.fillStyle='#3fe0ff';c.font='italic 13px Inter';c.fillText('e₁',R*.5*Math.cos(ang)-4,-R*.5*Math.sin(ang)+4);c.fillText('e₂',R*.5*Math.cos(ang+Math.PI/2)-4,-R*.5*Math.sin(ang+Math.PI/2)+4);
+    c.restore();c.fillStyle='#c3cde4';c.font='600 14px "Space Grotesk"';c.textAlign='center';c.fillText(label,cx,cy+R+26);c.textAlign='left';}
+  function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(!on())return;
+    t+=dt;angle+=Om*dt;const {c,w,h}=fit(cv);c.clearRect(0,0,w,h);const R=Math.min(w/4.5,h/2.6),cy=h/2-8,cxL=w*.25,cxR=w*.75;
+    const tEnd=1/V;let tt=t;if(t>tEnd+1.0){t=0;tt=0;}tt=Math.min(tt,tEnd);
+    disk(c,cxL,cy,R,angle,'Observador inercial');disk(c,cxR,cy,R,0,'Observador que gira con la plataforma');
+    const dir=Math.PI/2.6; // dirección de lanzamiento
+    // inercial
+    c.strokeStyle='#ffb547';c.lineWidth=2.5;c.beginPath();c.moveTo(cxL,cy);c.lineTo(cxL+R*V*tt*Math.cos(dir),cy-R*V*tt*Math.sin(dir));c.stroke();
+    c.fillStyle='#ffb547';c.beginPath();c.arc(cxL+R*V*tt*Math.cos(dir),cy-R*V*tt*Math.sin(dir),6,0,TAU);c.fill();
+    // rotatorio: rotar por -Ω t
+    c.beginPath();let px,py;const n=80;for(let i=0;i<=n;i++){const s=tt*i/n,r=V*s,a=dir-Om*s;px=cxR+R*r*Math.cos(a);py=cy-R*r*Math.sin(a);i?c.lineTo(px,py):c.moveTo(px,py);}c.stroke();
+    c.beginPath();c.arc(px,py,6,0,TAU);c.fill();
+    if(tt>0.02&&tt<tEnd){const s=tt,a=dir-Om*s;const ux=V*Math.cos(a)+V*s*Om*Math.sin(a),uy=V*Math.sin(a)-V*s*Om*Math.cos(a); // dr/dt en el marco rotatorio
+      const cx_=2*Om*uy,cy_=-2*Om*ux; // -2Ω×u con Ω=Ω ẑ
+      arrow(c,px,py,px+cx_*R*.18,py-cy_*R*.18,'#ff4d8d',2.5,9);}
+    c.fillStyle='#8d9bb8';c.font='12px "JetBrains Mono"';c.fillText('Ω = '+Om.toFixed(2)+(Om>0?'  (antihorario · HN)':Om<0?'  (horario · HS)':''),12,18);}
+  requestAnimationFrame(frame);})();
+
+/* ---------- 2. Tierra y plano beta ---------- */
+(function(){const cv=$('cvEarth');const Om=7.2921e-5,R=6.371e6;let th0=35,L=1500;
+  function draw(){const {c,w,h}=fit(cv);c.clearRect(0,0,w,h);
+    // Tierra
+    const ex=w*.23,ey=h*.52,ER=Math.min(w*.17,h*.36);const g=c.createRadialGradient(ex-ER*.3,ey-ER*.3,ER*.1,ex,ey,ER);g.addColorStop(0,'#1e3f7a');g.addColorStop(1,'#08132b');
+    c.fillStyle=g;c.beginPath();c.arc(ex,ey,ER,0,TAU);c.fill();c.strokeStyle='rgba(63,224,255,.4)';c.lineWidth=1.2;c.stroke();
+    c.setLineDash([4,5]);c.strokeStyle='rgba(255,255,255,.25)';c.beginPath();c.moveTo(ex-ER,ey);c.lineTo(ex+ER,ey);c.stroke();c.beginPath();c.moveTo(ex,ey+ER*1.1);c.lineTo(ex,ey-ER*1.15);c.stroke();c.setLineDash([]);
+    arrow(c,ex,ey-ER,ex,ey-ER*1.45,'#ffb547',3,11);c.fillStyle='#ffb547';c.font='italic 15px Inter';c.fillText('Ω',ex+8,ey-ER*1.35);
+    const a=th0*Math.PI/180,px=ex+ER*Math.cos(a),py=ey-ER*Math.sin(a);
+    c.strokeStyle='rgba(255,255,255,.5)';c.beginPath();c.moveTo(ex,ey);c.lineTo(px,py);c.stroke();
+    c.beginPath();c.arc(ex,ey,ER*.25,-a,0,a<0);c.stroke();c.fillStyle='#c3cde4';c.font='13px Inter';c.fillText('θ',ex+ER*.3,ey-ER*.06*Math.sign(a||1));
+    const s=ER*.55;const ezx=Math.cos(a),ezy=-Math.sin(a),eyx=-Math.sin(a),eyy=-Math.cos(a);
+    arrow(c,px,py,px+ezx*s*Math.sin(a),py+ezy*s*Math.sin(a),'#3fe0ff',3,10);
+    arrow(c,px,py,px+eyx*s*Math.cos(a),py+eyy*s*Math.cos(a),'#57f2a6',3,10);
+    c.fillStyle='#fff';c.beginPath();c.arc(px,py,4.5,0,TAU);c.fill();
+    c.fillStyle='#8d9bb8';c.font='12px Inter';c.fillText('e_z (vertical)',px+ezx*(s*.62+10),py+ezy*(s*.62+10));
+    // gráfica f/2Ω = sin θ
+    const gx=w*.47,gw=w*.5,gy=h*.1,gh=h*.78;const X=t=>gx+(t+90)/180*gw,Y=v=>gy+gh/2-v*gh/2*.92;
+    c.strokeStyle='rgba(255,255,255,.12)';c.lineWidth=1;for(let t=-90;t<=90;t+=30){c.beginPath();c.moveTo(X(t),gy);c.lineTo(X(t),gy+gh);c.stroke();c.fillStyle='#8d9bb8';c.font='11px "JetBrains Mono"';c.fillText(t+'°',X(t)-10,gy+gh+14);}
+    c.beginPath();c.moveTo(gx,Y(0));c.lineTo(gx+gw,Y(0));c.stroke();
+    // banda ±L
+    const dth=L*1e3/R*180/Math.PI;c.fillStyle='rgba(255,77,141,.1)';c.fillRect(X(th0-dth),gy,X(th0+dth)-X(th0-dth),gh);
+    c.strokeStyle='#3fe0ff';c.lineWidth=2.5;c.beginPath();for(let t=-90;t<=90;t+=1){const y=Y(Math.sin(t*Math.PI/180));t===-90?c.moveTo(X(t),y):c.lineTo(X(t),y);}c.stroke();
+    c.strokeStyle='#ff4d8d';c.lineWidth=2;c.setLineDash([7,5]);c.beginPath();const t1=Math.max(-90,th0-60),t2=Math.min(90,th0+60);
+    for(let t=t1;t<=t2;t+=1){const v=Math.sin(a)+Math.cos(a)*(t-th0)*Math.PI/180;t===t1?c.moveTo(X(t),Y(v)):c.lineTo(X(t),Y(v));}c.stroke();c.setLineDash([]);
+    c.fillStyle='#ff4d8d';c.beginPath();c.arc(X(th0),Y(Math.sin(a)),5,0,TAU);c.fill();
+    c.fillStyle='#c3cde4';c.font='13px Inter';c.fillText('f / 2Ω = sin θ',gx+6,gy+14);c.fillStyle='#8d9bb8';c.fillText('latitud',gx+gw-46,gy+gh+30);
+    // lecturas
+    const f0=2*Om*Math.sin(a),beta=2*Om/R*Math.cos(a);$('rf0').textContent=sci(f0)+' s⁻¹';$('rbeta').textContent=sci(beta)+' m⁻¹s⁻¹';
+    $('rTi').textContent=Math.abs(f0)<1e-9?'∞':(TAU/Math.abs(f0)/3600).toFixed(1)+' h';
+    const y=L*1e3,ex1=2*Om*Math.sin(a+y/R),ap=f0+beta*y,ex2=2*Om*Math.sin(a-y/R),ap2=f0-beta*y;const err=Math.max(Math.abs(ex1-ap),Math.abs(ex2-ap2))/(2*Om);
+    $('rerr').textContent=(err*100).toFixed(2)+' % de 2Ω';}
+  bindRange('lat',v=>v+'°',v=>{th0=v;draw();});bindRange('Ly',v=>v+' km',v=>{L=v;draw();});addEventListener('resize',draw);draw();})();
+
+/* ---------- 3. Análisis de escalas ---------- */
+(function(){const Om2=2*7.2921e-5;const P={U:1,L:6,T:5,N:-5.2};
+  const presets=[['Sistema sinóptico atmosférico',10,1e6,1e6/10,1.5e-5],['Remolino oceánico de mesoescala',.1,1e5,1e6,1e-6],['Corriente del Golfo',1.5,1e5,1e5/1.5,1e-6],['Huracán (núcleo)',50,5e4,1e3,1.5e-5],['Tornado',60,300,5,1.5e-5],['Desagüe de una bañera',.1,.3,3,1e-6]];
+  const pr=$('presets');presets.forEach(p=>{const b=document.createElement('button');b.className='btn';b.textContent=p[0];b.onclick=()=>{
+    $('sU').value=Math.log10(p[1]);$('sL').value=Math.log10(p[2]);$('sT').value=Math.log10(p[3]);$('sN').value=Math.log10(p[4]);
+    ['sU','sL','sT','sN'].forEach(id=>$(id).dispatchEvent(new Event('input')));[...pr.children].forEach(x=>x.classList.remove('on'));b.classList.add('on');};pr.appendChild(b);});
+  const G=[['Ro','Número de Rossby  U/(2ΩL)'],['Tt','Aceleración local  1/(2ΩT)'],['E','Número de Ekman  ν/(2ΩL²)']];
+  $('gauges').innerHTML=G.map(([k,n])=>`<div class="gauge"><div class="gl"><span>${n}</span><span class="mono" id="g${k}v"></span></div><div class="gtrack"><div class="one"></div><div class="mk" id="g${k}"></div></div><div class="gticks"><span style="left:0">10⁻⁸</span><span style="left:30%">10⁻⁴</span><span style="left:60%">1</span><span style="left:80%">10²</span><span style="left:100%">10⁴</span></div></div>`).join('');
+    function upd(){const U=10**P.U,L=10**P.L,T=10**P.T,nu=10**P.N;const v={Ro:U/(Om2*L),Tt:1/(Om2*T),E:nu/(Om2*L*L)};
+    for(const k in v){const l=Math.log10(v[k]);const p=l<0?60*(l+8)/8:60+40*Math.min(l,4)/4;$('g'+k).style.left=Math.max(0,Math.min(100,p))+'%';$('g'+k+'v').textContent=sci(v[k]);}
+    const rot=v.Ro<.3&&v.Tt<.3,inv=v.E<.01;
+    $('verdict').innerHTML=`<span class="badge ${rot?'ok':'bad'}">${rot?'✓ rotación dominante':'✗ la rotación no domina'}</span> &nbsp; <span class="badge ${inv?'ok':'bad'}">${inv?'✓ viscosidad despreciable':'✗ la viscosidad importa'}</span><div class="note" style="margin-top:10px">${rot&&inv?'Este flujo cumple las hipótesis: aquí pueden existir ondas de Rossby.':rot?'La rotación domina, pero la fricción no es despreciable (capas de Ekman).':'La inercia le gana a Coriolis: la rotación terrestre no se nota (¡ni en el desagüe de la bañera!).'}</div>`;}
+  const fU=v=>{const x=10**v;return x<1?x.toPrecision(2)+' m/s':x.toFixed(x<10?1:0)+' m/s';};
+  const fL=v=>{const x=10**v;return x>=1000?(x/1000).toPrecision(3)*1+' km':x.toPrecision(2)*1+' m';};
+  const fT=v=>{const x=10**v;return x<120?x.toPrecision(2)*1+' s':x<7200?(x/60).toPrecision(2)*1+' min':x<172800?(x/3600).toPrecision(2)*1+' h':(x/86400).toPrecision(2)*1+' días';};
+  bindRange('sU',fU,v=>{P.U=v;upd();});bindRange('sL',fL,v=>{P.L=v;upd();});bindRange('sT',fT,v=>{P.T=v;upd();});bindRange('sN',v=>sci(10**v),v=>{P.N=v;upd();});
+  pr.children[0].click();})();
+
+/* ---------- 4. Taylor–Proudman ---------- */
+(function(){const cv=$('cvTP'),on=watch(cv);let Ro=.02,cols=[],t=0,last=performance.now();const NL=7,NC=46;
+  function reset(){cols=[];for(let i=0;i<NC;i++){const r=Math.sqrt(Math.random())*.82,a=Math.random()*TAU;const pts=[];for(let k=0;k<NL;k++)pts.push([r*Math.cos(a),r*Math.sin(a)]);cols.push({pts,h:(a/TAU*360)|0});}t=0;}
+  reset();$('tpReset').onclick=reset;
+  const roEl=bindRange('roTP',v=>v.toFixed(2),v=>{Ro=v;$('tpTip').textContent=v<.1?'Ro ≪ 1: columnas de Taylor':v<.35?'Ro moderado: las columnas se inclinan':'Ro ~ 1: el flujo es tridimensional';});
+  document.querySelectorAll('[data-ro]').forEach(b=>b.onclick=()=>{roEl.value=b.dataset.ro;roEl.dispatchEvent(new Event('input'));reset();});
+  function vel(x,y,k,tt){const r2=x*x+y*y,w=1.3/(1+2.2*r2);let u=-w*y,v=w*x;
+    const z=k/(NL-1),cx=.42*Math.cos(TAU*z+tt*.3),cy=.42*Math.sin(TAU*z+tt*.3);const dx=x-cx,dy=y-cy,e=Math.exp(-(dx*dx+dy*dy)/.12)*3.2*Ro*(2*z-1);
+    u+=-e*dy*4;v+=e*dx*4;u+=Ro*1.2*(z-.5)*.8;const edge=Math.max(0,Math.sqrt(r2)-.8)*6;u-=edge*x;v-=edge*y;return [u,v];}
+  function frame(now){requestAnimationFrame(frame);const dt=Math.min(.04,(now-last)/1000);last=now;if(!on())return;t+=dt;if(t>16)reset();
+    for(const col of cols)for(let k=0;k<NL;k++){const p=col.pts[k];for(let s=0;s<2;s++){const [u,v]=vel(p[0],p[1],k,t);p[0]+=u*dt/2;p[1]+=v*dt/2;}}
+    const {c,w,h}=fit(cv);c.clearRect(0,0,w,h);const S=Math.min(w*.36,h*.62),cx=w/2,cy=h*.6,HZ=h*.085;
+    const P=(x,y,k)=>[cx+(x-y)*S*.72,cy+(x+y)*S*.3-k*HZ];
+    for(let k=0;k<NL;k++){c.beginPath();for(let i=0;i<=64;i++){const a=i/64*TAU;const [X,Y]=P(Math.cos(a),Math.sin(a),k);i?c.lineTo(X,Y):c.moveTo(X,Y);}
+      c.fillStyle=`rgba(63,224,255,${.03+.01*k})`;c.fill();c.strokeStyle='rgba(63,224,255,.25)';c.lineWidth=1;c.stroke();}
+    const [ax,ay]=P(0,0,-0.6),[bx,by]=P(0,0,NL+.6);arrow(c,ax,ay,bx,by,'#ffb547',2.5,11);c.fillStyle='#ffb547';c.font='italic 15px Inter';c.fillText('Ω',bx+8,by+4);
+    for(const col of cols){c.strokeStyle=`hsla(${col.h},90%,68%,.85)`;c.lineWidth=2;c.beginPath();col.pts.forEach((p,k)=>{const [X,Y]=P(p[0],p[1],k);k?c.lineTo(X,Y):c.moveTo(X,Y);});c.stroke();
+      c.fillStyle=`hsla(${col.h},90%,75%,1)`;col.pts.forEach((p,k)=>{const [X,Y]=P(p[0],p[1],k);c.beginPath();c.arc(X,Y,1.8,0,TAU);c.fill();});}}
+  requestAnimationFrame(frame);})();
+
+/* ---------- 5. Mecanismo de la onda ---------- */
+(function(){const cv=$('cvMech'),on=watch(cv);let k=2,beta=1,t=0,last=performance.now(),spin=[];const M=26;for(let i=0;i<M;i++)spin.push(0);let crest=0;
+  bindRange('kM',v=>v.toFixed(1),v=>{k=v;upd();});bindRange('bM',v=>v.toFixed(1),v=>{beta=v;upd();});
+  function upd(){$('cM').textContent=(-beta/(k*k)).toFixed(3);}
+  function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(!on())return;t+=dt;
+    const {c,w,h}=fit(cv);c.clearRect(0,0,w,h);
+    const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(255,181,71,.13)');g.addColorStop(1,'rgba(63,224,255,.06)');c.fillStyle=g;c.fillRect(0,0,w,h);
+    c.fillStyle='#ffb547';c.font='600 13px "Space Grotesk"';c.fillText('NORTE · f grande',14,22);c.fillStyle='#3fe0ff';c.fillText('SUR · f pequeño',14,h-12);
+    arrow(c,w-70,h-18,w-150,h-18,'#fff',2,9);c.fillStyle='#fff';c.font='12px Inter';c.fillText('propagación (oeste)',w-200,h-30);
+    const y0=h/2,A=h*.22,Lx=w/TAU;const cph=-beta/(k*k);const speed=1.4;
+    const phase=x=>k*(x/Lx)-k*cph*t*speed; // η = A sin(kx - k c t)
+    c.setLineDash([4,6]);c.strokeStyle='rgba(255,255,255,.25)';c.beginPath();c.moveTo(0,y0);c.lineTo(w,y0);c.stroke();c.setLineDash([]);
+    c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=2;c.beginPath();for(let x=0;x<=w;x+=3){const y=y0-A*Math.sin(phase(x));x?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();
+    for(let i=0;i<M;i++){const x=(i+.5)/M*w,ph=phase(x),eta=Math.sin(ph),zeta=-beta*eta,y=y0-A*eta;spin[i]+=zeta*dt*2.2;
+      const vv=-k*cph*speed*Math.cos(ph); // dη/dt (normalizado)
+      arrow(c,x,y,x,y-vv*A*.32,'#ffb547',2,7);
+      const rr=Math.max(7,Math.min(13,w/M*.36));c.fillStyle=zeta<0?`rgba(255,77,141,${.25+.6*Math.abs(eta)})`:`rgba(63,224,255,${.25+.6*Math.abs(eta)})`;
+      c.beginPath();c.arc(x,y,rr,0,TAU);c.fill();c.strokeStyle='rgba(255,255,255,.8)';c.lineWidth=1.6;c.beginPath();c.moveTo(x,y);c.lineTo(x+rr*Math.cos(-spin[i]),y+rr*Math.sin(-spin[i]));c.stroke();}
+    // cresta
+    let xc=(Math.PI/2+k*cph*t*speed)/k*Lx;const lam=TAU/k*Lx;xc=((xc%lam)+lam)%lam;while(xc<w){c.fillStyle='#fff';c.beginPath();c.arc(xc,y0-A,5,0,TAU);c.fill();xc+=lam;}}
+  requestAnimationFrame(frame);})();
+
+/* ---------- 6. Simulador pseudoespectral ---------- */
+(function(){const N=128,NN=N*N,cv=$('cvSim'),on=watch(cv);
+  // FFT radix-2
+  const lev=Math.log2(N),rev=new Uint32Array(N),cs=new Float64Array(N/2),sn=new Float64Array(N/2);
+  for(let i=0;i<N;i++){let r=0,x=i;for(let b=0;b<lev;b++){r=(r<<1)|(x&1);x>>=1;}rev[i]=r;}
+  for(let i=0;i<N/2;i++){cs[i]=Math.cos(TAU*i/N);sn[i]=Math.sin(TAU*i/N);}
+  function fft1(re,im,o,st,inv){for(let i=0;i<N;i++){const j=rev[i];if(j>i){const a=o+i*st,b=o+j*st;let q=re[a];re[a]=re[b];re[b]=q;q=im[a];im[a]=im[b];im[b]=q;}}
+    for(let size=2;size<=N;size<<=1){const half=size>>1,step=N/size;for(let i=0;i<N;i+=size){for(let j=0,k=0;j<half;j++,k+=step){
+      const wr=cs[k],wi=inv?sn[k]:-sn[k],a=o+(i+j)*st,b=o+(i+j+half)*st;const tr=re[b]*wr-im[b]*wi,ti=re[b]*wi+im[b]*wr;re[b]=re[a]-tr;im[b]=im[a]-ti;re[a]+=tr;im[a]+=ti;}}}}
+  function fft2(re,im,inv){for(let j=0;j<N;j++)fft1(re,im,j*N,1,inv);for(let i=0;i<N;i++)fft1(re,im,i,N,inv);if(inv){const s=1/NN;for(let q=0;q<NN;q++){re[q]*=s;im[q]*=s;}}}
+  const Lbox=TAU,dx=Lbox/N;const KX=new Float64Array(NN),KY=new Float64Array(NN),K2=new Float64Array(NN),IK2=new Float64Array(NN),DA=new Float64Array(NN);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const q=j*N+i,kx=i<N/2?i:i-N,ky=j<N/2?j:j-N;KX[q]=kx;KY[q]=ky;K2[q]=kx*kx+ky*ky;IK2[q]=K2[q]?1/K2[q]:0;DA[q]=(Math.abs(kx)<N/3&&Math.abs(ky)<N/3)?1:0;}
+  const kmax2=(N/3)*(N/3)*2;const HV=new Float64Array(NN);
+  let zr=new Float64Array(NN),zi=new Float64Array(NN);
+  const W=[...Array(8)].map(()=>new Float64Array(NN));
+  const k1r=new Float64Array(NN),k1i=new Float64Array(NN),k2r=new Float64Array(NN),k2i=new Float64Array(NN),k3r=new Float64Array(NN),k3i=new Float64Array(NN),k4r=new Float64Array(NN),k4i=new Float64Array(NN),tr=new Float64Array(NN),ti=new Float64Array(NN);
+  let beta=12,nonlin=true,showPsi=false,tracers=true,sign=1,playing=true,spd=3,time=0,dt=.012;
+  function setHV(){for(let q=0;q<NN;q++)HV[q]=Math.exp(-dt*40*Math.pow(K2[q]/kmax2,4));}setHV();
+  function rhs(ar,ai,orr,oi){const [ur,ui,vr,vi,xr,xi,yr,yi]=W;
+    for(let q=0;q<NN;q++){const pr=-ar[q]*IK2[q],pi=-ai[q]*IK2[q],kx=KX[q],ky=KY[q];
+      ur[q]=ky*pi;ui[q]=-ky*pr; vr[q]=-kx*pi;vi[q]=kx*pr; xr[q]=-kx*ai[q];xi[q]=kx*ar[q]; yr[q]=-ky*ai[q];yi[q]=ky*ar[q];}
+    if(nonlin){fft2(ur,ui,true);fft2(vr,vi,true);fft2(xr,xi,true);fft2(yr,yi,true);
+      for(let q=0;q<NN;q++){orr[q]=-(ur[q]*xr[q]+vr[q]*yr[q]);oi[q]=0;}fft2(orr,oi,false);
+      for(let q=0;q<NN;q++){orr[q]*=DA[q];oi[q]*=DA[q];}} else {orr.fill(0);oi.fill(0);}
+    for(let q=0;q<NN;q++){const pr=-ar[q]*IK2[q],pi=-ai[q]*IK2[q],kx=KX[q];orr[q]+=beta*kx*pi;oi[q]+=-beta*kx*pr;}}
+  function stepRK4(){rhs(zr,zi,k1r,k1i);
+    for(let q=0;q<NN;q++){tr[q]=zr[q]+.5*dt*k1r[q];ti[q]=zi[q]+.5*dt*k1i[q];}rhs(tr,ti,k2r,k2i);
+    for(let q=0;q<NN;q++){tr[q]=zr[q]+.5*dt*k2r[q];ti[q]=zi[q]+.5*dt*k2i[q];}rhs(tr,ti,k3r,k3i);
+    for(let q=0;q<NN;q++){tr[q]=zr[q]+dt*k3r[q];ti[q]=zi[q]+dt*k3i[q];}rhs(tr,ti,k4r,k4i);
+    for(let q=0;q<NN;q++){zr[q]=(zr[q]+dt/6*(k1r[q]+2*k2r[q]+2*k3r[q]+k4r[q]))*HV[q];zi[q]=(zi[q]+dt/6*(k1i[q]+2*k2i[q]+2*k3i[q]+k4i[q]))*HV[q];}time+=dt;}
+  function stepLinear(){for(let q=0;q<NN;q++){const th=beta*KX[q]*IK2[q]*dt,c=Math.cos(th),s=Math.sin(th),a=zr[q],b=zi[q];zr[q]=(a*c-b*s)*HV[q];zi[q]=(a*s+b*c)*HV[q];}time+=dt;}
+  // campo físico
+  const phys=new Float64Array(NN),physI=new Float64Array(NN),U=new Float64Array(NN),Ui=new Float64Array(NN),V=new Float64Array(NN),Vi=new Float64Array(NN);
+  function toPhys(field){for(let q=0;q<NN;q++){if(field==='psi'){phys[q]=-zr[q]*IK2[q];physI[q]=-zi[q]*IK2[q];}else{phys[q]=zr[q];physI[q]=zi[q];}}fft2(phys,physI,true);}
+  function vels(){for(let q=0;q<NN;q++){const pr=-zr[q]*IK2[q],pi=-zi[q]*IK2[q];U[q]=KY[q]*pi;Ui[q]=-KY[q]*pr;V[q]=-KX[q]*pi;Vi[q]=KX[q]*pr;}fft2(U,Ui,true);fft2(V,Vi,true);}
+  function addVortex(x0,y0,A,sig){const gr=new Float64Array(NN),gi=new Float64Array(NN);
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){let ddx=i*dx-x0,ddy=j*dx-y0;ddx-=Lbox*Math.round(ddx/Lbox);ddy-=Lbox*Math.round(ddy/Lbox);gr[j*N+i]=A*Math.exp(-(ddx*ddx+ddy*ddy)/(2*sig*sig));}
+    fft2(gr,gi,false);for(let q=0;q<NN;q++){zr[q]+=gr[q]*DA[q];zi[q]+=gi[q]*DA[q];}zr[0]=0;zi[0]=0;}
+  let trail=[],trk=null,scale=1;
+  const TR=900,tx=new Float64Array(TR),ty=new Float64Array(TR);function seedTr(){for(let p=0;p<TR;p++){tx[p]=Math.random()*Lbox;ty[p]=Math.random()*Lbox;}}seedTr();
+  function reset(){zr.fill(0);zi.fill(0);time=0;addVortex(Lbox*.55,Lbox*.45,14,.42);trail=[];trk=[Lbox*.55,Lbox*.45];scale=0;seedTr();}
+  function train(){zr.fill(0);zi.fill(0);time=0;const gr=new Float64Array(NN),gi=new Float64Array(NN);
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i*dx,y=j*dx,env=Math.exp(-Math.pow((y-Lbox/2)/0.9,2));gr[j*N+i]=6*env*Math.cos(3*x);}
+    fft2(gr,gi,false);for(let q=0;q<NN;q++){zr[q]=gr[q]*DA[q];zi[q]=gi[q]*DA[q];}zr[0]=0;zi[0]=0;trail=[];trk=null;scale=0;seedTr();}
+  reset();
+  // UI
+  const tog=(a,b,fn)=>{$(a).onclick=()=>{$(a).classList.add('on');$(b).classList.remove('on');fn();};};
+  tog('bNL','bLin',()=>nonlin=true);tog('bLin','bNL',()=>nonlin=false);tog('fZeta','fPsi',()=>{showPsi=false;scale=0;});tog('fPsi','fZeta',()=>{showPsi=true;scale=0;});
+  tog('sgnC','sgnA',()=>sign=1);tog('sgnA','sgnC',()=>sign=-1);
+  $('bTr').onclick=()=>{tracers=!tracers;$('bTr').classList.toggle('on',tracers);};
+  $('simPlay').onclick=()=>{playing=!playing;$('simPlay').textContent=playing?'Pausa':'Reanudar';};
+  $('simReset').onclick=reset;$('simClear').onclick=()=>{zr.fill(0);zi.fill(0);trail=[];trk=null;};$('simTrain').onclick=train;
+  bindRange('sb',v=>v.toFixed(1),v=>beta=v);bindRange('sp',v=>'×'+v,v=>spd=v);
+  let drag=false,lastAdd=0;function addAt(e){const r=cv.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*Lbox,y=(1-(e.clientY-r.top)/r.height)*Lbox;
+    addVortex(x,y,sign*12,.36);if(sign>0&&!trk){trk=[x,y];trail=[];}}
+  cv.addEventListener('pointerdown',e=>{drag=true;addAt(e);lastAdd=performance.now();cv.setPointerCapture(e.pointerId);});
+  cv.addEventListener('pointermove',e=>{if(drag&&performance.now()-lastAdd>140){addAt(e);lastAdd=performance.now();}});
+  cv.addEventListener('pointerup',()=>drag=false);
+  const off=document.createElement('canvas');off.width=N;off.height=N;const oc=off.getContext('2d'),img=oc.createImageData(N,N);
+  let fpsT=performance.now(),fc=0;
+  function frame(now){requestAnimationFrame(frame);if(!on())return;
+    if(playing){for(let s=0;s<spd;s++)nonlin?stepRK4():stepLinear();}
+    toPhys(showPsi?'psi':'zeta');let mx=0;for(let q=0;q<NN;q++){const a=Math.abs(phys[q]);if(a>mx)mx=a;}
+    scale=scale?Math.max(mx,scale*.985):mx||1;const s=1/(scale||1),d=img.data;
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){const v=Math.max(-1,Math.min(1,phys[j*N+i]*s));const li=Math.round((v*.5+.5)*255)*3,o=((N-1-j)*N+i)*4;d[o]=LUT[li];d[o+1]=LUT[li+1];d[o+2]=LUT[li+2];d[o+3]=255;}
+    oc.putImageData(img,0,0);const {c,w,h}=fit(cv);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(off,0,0,w,h);
+    const sx=w/Lbox,sy=h/Lbox;
+    if(tracers)vels();
+    if(tracers){if(playing){const ddt=dt*spd;for(let p=0;p<TR;p++){const i=((tx[p]/dx)|0)&(N-1),j=((ty[p]/dx)|0)&(N-1),q=j*N+i;tx[p]=(tx[p]+U[q]*ddt+Lbox)%Lbox;ty[p]=(ty[p]+V[q]*ddt+Lbox)%Lbox;}}
+      c.fillStyle='rgba(255,255,255,.55)';for(let p=0;p<TR;p++){c.fillRect(tx[p]*sx-.8,h-ty[p]*sy-.8,1.6,1.6);}}
+    if(trk){toPhys('zeta');// seguir el máximo de ζ cerca del último centro
+      let best=-1e9,bi=0,bj=0;const ci=Math.round(trk[0]/dx),cj=Math.round(trk[1]/dx);for(let dj=-8;dj<=8;dj++)for(let di=-8;di<=8;di++){const i=(ci+di+N)&(N-1),j=(cj+dj+N)&(N-1),v=phys[j*N+i];if(v>best){best=v;bi=i;bj=j;}}
+      if(best>.15*scale||showPsi){trk=[bi*dx,bj*dx];if(playing)trail.push([trk[0],trk[1]]);if(trail.length>1500)trail.shift();}
+      c.strokeStyle='#ffb547';c.lineWidth=2.2;c.beginPath();for(let n=0;n<trail.length;n++){const [x,y]=trail[n];if(n&&Math.hypot(x-trail[n-1][0],y-trail[n-1][1])>1){c.moveTo(x*sx,h-y*sy);continue;}n?c.lineTo(x*sx,h-y*sy):c.moveTo(x*sx,h-y*sy);}c.stroke();
+      c.strokeStyle='#ffb547';c.beginPath();c.arc(trk[0]*sx,h-trk[1]*sy,9,0,TAU);c.stroke();}
+    c.fillStyle='rgba(255,255,255,.8)';c.font='600 12px "Space Grotesk"';c.fillText('N',w-22,20);arrow(c,w-18,44,w-18,26,'#fff',1.5,6);
+    $('simT').textContent=time.toFixed(2);fc++;if(now-fpsT>1000){$('simF').textContent=fc;fc=0;fpsT=now;}}
+  requestAnimationFrame(frame);})();
+
+/* ---------- 7. Dispersión y paquete ---------- */
+(function(){const c1=$('cvDisp'),c2=$('cvPack'),on=watch(c2);let k0=1.6,l=.8,t=0,last=performance.now();
+  bindRange('kD',v=>v.toFixed(2),v=>{k0=v;t=0;});bindRange('lD',v=>v.toFixed(2),v=>{l=v;t=0;});
+  const om=k=>-k/(k*k+l*l+1e-9),cg=k=>(k*k-l*l)/Math.pow(k*k+l*l+1e-9,2);
+  function drawDisp(){const {c,w,h}=fit(c1);c.clearRect(0,0,w,h);const X=k=>40+(k/3.2)*(w-60),ymax=Math.max(1.05,1/(2*Math.max(l,.32))*1.15),Y=o=>28-(o/ymax)*(h-50);
+    c.strokeStyle='rgba(255,255,255,.12)';c.lineWidth=1;c.beginPath();c.moveTo(40,28);c.lineTo(w-10,28);c.moveTo(40,10);c.lineTo(40,h-10);c.stroke();
+    c.fillStyle='#8d9bb8';c.font='12px "JetBrains Mono"';c.fillText('k',w-20,22);c.fillText('ω/β',46,h-12);for(let k=1;k<=3;k++)c.fillText(k,X(k)-3,20);
+    c.strokeStyle='#3fe0ff';c.lineWidth=2.5;c.beginPath();for(let k=0;k<=3.2;k+=.01){const y=Y(om(k));k?c.lineTo(X(k),y):c.moveTo(X(k),y);}c.stroke();
+    if(l>0){c.setLineDash([3,4]);c.strokeStyle='rgba(255,255,255,.3)';c.beginPath();c.moveTo(X(l),10);c.lineTo(X(l),h-10);c.stroke();c.setLineDash([]);c.fillStyle='#8d9bb8';c.fillText('k = l  (c_g = 0)',X(l)+5,h-14);}
+    const o0=om(k0),px=X(k0),py=Y(o0);
+    c.strokeStyle='#ffb547';c.lineWidth=2;c.beginPath();c.moveTo(X(0),Y(0));c.lineTo(px,py);c.stroke();
+    const g=cg(k0),d=.7;c.strokeStyle='#ff4d8d';c.beginPath();c.moveTo(X(k0-d),Y(o0-g*d));c.lineTo(X(k0+d),Y(o0+g*d));c.stroke();
+    c.fillStyle='#fff';c.beginPath();c.arc(px,py,5.5,0,TAU);c.fill();
+    c.fillStyle='#ffb547';c.fillText('pendiente secante = c',X(k0)+12,py+22);c.fillStyle='#ff4d8d';c.fillText('pendiente tangente = c_g',X(k0)+12,py+38);
+    $('rw').textContent=o0.toFixed(3)+' β';$('rc').textContent=(o0/k0).toFixed(3)+' β';$('rcg').textContent=(g>=0?'+':'')+g.toFixed(3)+' β '+(g>0?'→ este':g<0?'← oeste':'');}
+  const Lx=90,M=41;
+  function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;drawDisp();if(!on())return;t+=dt*1.6;
+    const {c,w,h}=fit(c2);c.clearRect(0,0,w,h);const dk=TAU/Lx,m0=Math.round(k0/dk),sig=.18;
+    const modes=[];for(let m=m0-(M>>1);m<=m0+(M>>1);m++){const k=m*dk;if(k<=0)continue;modes.push([k,Math.exp(-Math.pow((k-k0)/sig,2)/2),om(k)]);}
+    const X=x=>x/Lx*w,Y=v=>h/2-v*h*.38;let norm=0;modes.forEach(m=>norm+=m[1]);
+    const xs=[],re=[],en=[];for(let i=0;i<=w;i+=2){const x=(i/w)*Lx;let a=0,b=0;for(const [k,A,o] of modes){const ph=k*(x-Lx/2)-o*t;a+=A*Math.cos(ph);b+=A*Math.sin(ph);}xs.push(i);re.push(a/norm);en.push(Math.hypot(a,b)/norm);}
+    c.strokeStyle='rgba(255,77,141,.85)';c.lineWidth=1.8;[1,-1].forEach(sg=>{c.beginPath();xs.forEach((x,i)=>i?c.lineTo(x,Y(sg*en[i])):c.moveTo(x,Y(sg*en[i])));c.stroke();});
+    c.strokeStyle='#3fe0ff';c.lineWidth=2.4;c.beginPath();xs.forEach((x,i)=>i?c.lineTo(x,Y(re[i])):c.moveTo(x,Y(re[i])));c.stroke();
+    const cp=om(k0)/k0,g=cg(k0);const wrap=x=>((x%Lx)+Lx)%Lx;
+    const xg=wrap(Lx/2+g*t);c.fillStyle='#ff4d8d';c.beginPath();c.moveTo(X(xg),h-6);c.lineTo(X(xg)-7,h-18);c.lineTo(X(xg)+7,h-18);c.fill();
+    // cresta: la más cercana al centro del paquete que se mueve con c
+    const lam=TAU/k0;let xc=Lx/2+cp*t;xc=xg+(((xc-xg+lam/2)%lam)+lam)%lam-lam/2;xc=wrap(xc);
+    let vc=0;for(const [k,A,o] of modes)vc+=A*Math.cos(k*(xc-Lx/2)-o*t);vc/=norm;
+    c.fillStyle='#ffb547';c.beginPath();c.arc(X(xc),Y(vc),6,0,TAU);c.fill();c.beginPath();c.moveTo(X(xc),Y(vc)+6);c.lineTo(X(xc),h/2);c.strokeStyle='rgba(255,181,71,.5)';c.lineWidth=1;c.stroke();
+    c.fillStyle='#8d9bb8';c.font='12px Inter';c.fillText('oeste ←',8,16);c.fillText('→ este',w-52,16);if(t>Lx/Math.max(.05,Math.abs(cp))*1.2)t=0;}
+  requestAnimationFrame(frame);addEventListener('resize',drawDisp);})();
+
+/* ---------- KaTeX ---------- */
+addEventListener('load',()=>renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false}));
+</script>
+</body>
+</html>
